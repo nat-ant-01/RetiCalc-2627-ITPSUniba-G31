@@ -11,7 +11,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define DEFAULT_PORT 5050
 #define BUF_SIZE 256
 
 int main(void) 

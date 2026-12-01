@@ -13,23 +13,32 @@
 
 #define BUF_SIZE 256
 
+void ClearWinSock() 
+{
+#if defined WIN32
+    WSACleanup();
+#endif
+}
+
 int main(void) 
 {
+    #if defined WIN32
     WSADATA data;
     int iResult = WSAStartup(MAKEWORD(2, 2), &data);
 
     if (iResult != 0) 
     {
-        printf("[CLIENT] WSAStartup fallita: %d\n", iResult);
+        printf("[CLIENT] WSAStartup() fallita: %d\n", iResult);
         return -1;
     }
+    #endif
 
     int descrittoreSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 
     if (descrittoreSocket < 0) 
     {
-        printf("[CLIENT] socket fallita: %d\n", WSAGetLastError());
-        WSACleanup();
+        printf("[CLIENT] Creazione socket fallita");
+        ClearWinSock();
         return -1;
     }
 
@@ -49,9 +58,9 @@ int main(void)
 
     if (connect(descrittoreSocket, (struct sockaddr*) &server, sizeof(server)) < 0) 
     {
-        printf("[CLIENT] connect fallita: %d\n", WSAGetLastError());
+        printf("[CLIENT] connect() fallita");
         closesocket(descrittoreSocket);
-        WSACleanup();
+        ClearWinSock();
         return -1;
     }
 
@@ -86,9 +95,9 @@ int main(void)
 
         if (send(descrittoreSocket, msg, (int) strlen(msg), 0) < 0) 
         {
-            printf("[CLIENT] send fallita: %d\n", WSAGetLastError());
+            printf("[CLIENT] send() fallita");
             closesocket(descrittoreSocket);
-            WSACleanup();
+            ClearWinSock();
             return -1;
         }
 
@@ -97,9 +106,9 @@ int main(void)
 
         if ((n = recv(descrittoreSocket, res, BUF_SIZE - 1, 0)) <= 0) 
         {
-            printf("[CLIENT] recv fallita: %d\n", WSAGetLastError());
+            printf("[CLIENT] recv() fallita");
             closesocket(descrittoreSocket);
-            WSACleanup();
+            ClearWinSock();
             return -1;
         }
 
@@ -113,6 +122,6 @@ int main(void)
     }
 
     closesocket(descrittoreSocket);
-    WSACleanup();
+    ClearWinSock();
     return 0;
 }

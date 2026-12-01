@@ -15,27 +15,34 @@
 #define BUF_SIZE 256
 #define QLEN 6
 
-
+void ClearWinSock() 
+{
+#if defined WIN32
+    WSACleanup();
+#endif
+}
 
 int main(int argc, char *argv[])
 {
     int port = (argc > 1) ? atoi(argv[1]) : DEFAULT_PORT;
-    
+
+    #if defined WIN32
     WSADATA data;
     int iResult = WSAStartup(MAKEWORD(2, 2), &data);
     
     if (iResult != 0)
     {
-        printf("[SERVER] WSAStartup fallita: %d\n", iResult);
+        printf("[SERVER] WSAStartup() fallita: %d\n", iResult);
         return -1;
     }
+    #endif
     
     int descrittoreSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     
     if (descrittoreSocket < 0)
     {
-        printf("[SERVER] socket fallita: %d\n", WSAGetLastError());
-        WSACleanup();
+        printf("[SERVER] Creazione socket fallita");
+        ClearWinSock();
         return -1;
     }
     
@@ -47,17 +54,17 @@ int main(int argc, char *argv[])
     
     if (bind(descrittoreSocket, (struct sockaddr *)&server, sizeof(server)) < 0)
     {
-        printf("[SERVER] bind fallita: %d\n", WSAGetLastError());
+        printf("[SERVER] bind() fallita");
         closesocket(descrittoreSocket);
-        WSACleanup();
+        ClearWinSock();
         return -1;
     }
     
     if (listen(descrittoreSocket, QLEN) < 0)
     {
-        printf("[SERVER] listen fallita: %d\n", WSAGetLastError());
+        printf("[SERVER] listen() fallita");
         closesocket(descrittoreSocket);
-        WSACleanup();
+        ClearWinSock();
         return -1;
     }
     
@@ -74,7 +81,7 @@ int main(int argc, char *argv[])
         
         if ((clientSocket = accept(descrittoreSocket, (struct sockaddr *)&client, &clientLen)) < 0)
         {
-            printf("[SERVER] accept fallita: %d\n", WSAGetLastError());
+            printf("[SERVER] accept() fallita");
             continue;
         }
         
@@ -84,9 +91,9 @@ int main(int argc, char *argv[])
         
         if (send(clientSocket, conn, stringLen, 0) != stringLen)
         {
-            printf("[SERVER] Invio fallito; termino il programma");
+            printf("[SERVER] send() fallita");
             closesocket(clientSocket);
-            WSACleanup();
+            ClearWinSock();
             continue;
         }
         
@@ -139,9 +146,9 @@ int main(int argc, char *argv[])
                 
             if (send(clientSocket, reply, (int)strlen(reply), 0) < 0)
             {
-                printf("[SERVER] send fallita: %d\n", WSAGetLastError());
+                printf("[SERVER] send() fallita");
                 closesocket(descrittoreSocket);
-                WSACleanup();
+                ClearWinSock();
                 break;
             }
         }
@@ -150,6 +157,6 @@ int main(int argc, char *argv[])
     }
     
     closesocket(descrittoreSocket);
-    WSACleanup();
+    ClearWinSock();
     return 0;
 }
